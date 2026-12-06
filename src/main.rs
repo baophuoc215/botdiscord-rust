@@ -232,7 +232,11 @@ impl Handler {
         let v: Value = resp.json().await.map_err(|e| format!("Lỗi đọc phản hồi: {e}"))?;
         if !status.is_success() {
             let s = v.to_string();
-            return Err(format!("Gemini lỗi {}: {}", status.as_u16(), s.chars().take(300).collect::<String>()));
+            return Err(format!(
+                "Gemini lỗi {}: {}",
+                status.as_u16(),
+                s.chars().take(300).collect::<String>()
+            ));
         }
 
         let mut text = String::new();
@@ -625,6 +629,28 @@ async fn main() {
         .event_handler(handler)
         .await
         .expect("Không tạo được client");
+
+    // Web server nhỏ để host kiểm tra "còn sống"
+    tokio::spawn(async {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let port = env::var("PORT").unwrap_or_else(|_| "8080".to_string());
+        match tokio::net::TcpListener::bind(format!("0.0.0.0:{port}")).await {
+            Ok(listener) => loop {
+                if let Ok((mut sock, _)) = listener.accept().await {
+                    tokio::spawn(async move {
+                        let mut buf = [0u8; 1024];
+                        let _ = sock.read(&mut buf).await;
+                        let _ = sock
+                            .write_all(
+                                b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok",
+                            )
+                            .await;
+                    });
+                }
+            },
+            Err(e) => eprintln!("Không mở được cổng {port}: {e}"),
+        }
+    });
 
     if let Err(e) = client.start().await {
         eprintln!("Bot dừng: {e}");
