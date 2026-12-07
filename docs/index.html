@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bot Discord Gemini + UnbelievaBoat bằng Rust: hướng dẫn cài đặt</title>
+<meta name="description" content="Hướng dẫn tự cài bản Rust của bot Discord chat bằng Gemini và chuyển tiền qua UnbelievaBoat. Chạy trên Railway hoặc Render.">
+<style>
+:root{
+  --paper:#f4f6f3; --ink:#15221e; --muted:#51615b; --line:#d3dbd5;
+  --pine:#1d6b58; --pine-ink:#ffffff; --code-bg:#e9eee9; --warn:#a8470f; --warn-bg:#fbeee3;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#101614; --ink:#e7eee9; --muted:#9db0a8; --line:#2a3732;
+    --pine:#5cc2a4; --pine-ink:#08130f; --code-bg:#1a2420; --warn:#f0a36b; --warn-bg:#2b1d12;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.wrap{max-width:46rem; margin:0 auto; padding:2.5rem 1.25rem 4rem}
+h1{font-size:clamp(2rem,6vw,3.1rem); line-height:1.12; margin:0 0 1rem; letter-spacing:-.02em}
+h2{font-size:1.45rem; margin:3rem 0 .75rem; line-height:1.25}
+h3{font-size:1.15rem; margin:1.8rem 0 .4rem}
+p{margin:.6rem 0}
+li{margin:.3rem 0}
+a{color:var(--pine)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--pine); outline-offset:3px; border-radius:4px}
+.lead{font-size:1.15rem; color:var(--muted); max-width:36rem}
+.cta{display:inline-block; margin:1.2rem .6rem .4rem 0; padding:.7rem 1.1rem; border-radius:8px; background:var(--pine); color:var(--pine-ink); font-weight:600; text-decoration:none}
+.cta.alt{background:transparent; color:var(--ink); border:1.5px solid var(--line)}
+nav.toc{margin:2rem 0 0; padding:1rem 1.2rem; border-left:4px solid var(--pine); background:var(--code-bg); border-radius:0 8px 8px 0}
+nav.toc ol{margin:.3rem 0 0; padding-left:1.2rem}
+.step{border-top:1px solid var(--line); margin-top:2.4rem; padding-top:.4rem}
+.step > h2{margin-top:1.2rem}
+.codebox{position:relative; margin:.8rem 0}
+pre{margin:0; padding:1rem; background:var(--code-bg); border-radius:8px; overflow-x:auto; font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; tab-size:2}
+code{font:.92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:var(--code-bg); padding:.1em .35em; border-radius:4px}
+pre code{background:none; padding:0}
+.copy{position:absolute; top:.5rem; right:.5rem; padding:.3rem .7rem; border:1px solid var(--line); background:var(--paper); color:var(--ink); border-radius:6px; font:600 .8rem system-ui,sans-serif; cursor:pointer}
+.copy:active{transform:scale(.97)}
+.warn{background:var(--warn-bg); border-left:4px solid var(--warn); padding:.8rem 1rem; border-radius:0 8px 8px 0; margin:1.2rem 0}
+.warn strong{color:var(--warn)}
+.tablewrap{overflow-x:auto; margin:.8rem 0}
+table{border-collapse:collapse; width:100%; min-width:30rem; font-size:.95rem}
+th,td{text-align:left; padding:.55rem .7rem; border-bottom:1px solid var(--line); vertical-align:top}
+th{font-weight:700}
+details{border:1px solid var(--line); border-radius:8px; padding:.2rem 1rem; margin:.7rem 0}
+summary{cursor:pointer; padding:.6rem 0; font-weight:600}
+details[open] summary{border-bottom:1px solid var(--line); margin-bottom:.6rem}
+footer{margin-top:4rem; padding-top:1.2rem; border-top:1px solid var(--line); color:var(--muted); font-size:.92rem}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<h1>Bot Discord chat bằng Gemini, bản Rust</h1>
+<p class="lead">Bot trả lời khi bạn nhắc tên nó, nhớ vài tin nhắn gần nhất trong kênh, và hiểu câu như “đưa t 5k” để chuyển tiền của bot cho bạn sau khi bạn bấm Xác nhận. Viết bằng Rust (thư viện serenity), build thành một file chạy nhẹ. Làm được hoàn toàn trên điện thoại, bạn không cần sửa code.</p>
+<a class="cta" href="https://github.com/baophuoc215/botdiscord-rust">Xem mã nguồn trên GitHub</a>
+<a class="cta alt" href="#bat-dau">Bắt đầu cài</a>
+
+<nav class="toc" aria-label="Mục lục">
+  <strong>Các bước</strong>
+  <ol>
+    <li><a href="#chuan-bi">Chuẩn bị</a></li>
+    <li><a href="#discord">Tạo bot Discord</a></li>
+    <li><a href="#gemini">Lấy key Gemini</a></li>
+    <li><a href="#unb">Nối UnbelievaBoat</a></li>
+    <li><a href="#code">Lấy mã nguồn</a></li>
+    <li><a href="#bien">Các biến môi trường</a></li>
+    <li><a href="#railway">Cách A: chạy trên Railway</a></li>
+    <li><a href="#render">Cách B: chạy miễn phí trên Render</a></li>
+    <li><a href="#dung">Cách dùng</a></li>
+    <li><a href="#loi">Sửa lỗi thường gặp</a></li>
+  </ol>
+</nav>
+
+<div class="warn" role="note">
+  <strong>Giữ bí mật token và key.</strong> Không dán chúng vào tin nhắn, ảnh chụp màn hình hay GitHub. Nếu lỡ lộ, hãy tạo lại ngay (Reset Token ở Discord, tạo key mới ở AI Studio, Regenerate ở UnbelievaBoat).
+</div>
+
+<section class="step" id="bat-dau">
+<h2 id="chuan-bi">1. Chuẩn bị</h2>
+<ul>
+  <li>Tài khoản <strong>Discord</strong> và một server mà bạn có quyền Quản trị viên, đã có bot <strong>UnbelievaBoat</strong> (nếu muốn dùng tính năng tiền).</li>
+  <li>Tài khoản <strong>Google</strong> (lấy key Gemini) và tài khoản <strong>GitHub</strong>.</li>
+  <li>Tài khoản <strong>Railway</strong> hoặc <strong>Render</strong> để chạy bot, tùy cách bạn chọn ở bước 7 và 8.</li>
+</ul>
+</section>
+
+<section class="step">
+<h2 id="discord">2. Tạo bot Discord</h2>
+<p>Vào <a href="https://discord.com/developers/applications">Discord Developer Portal</a>.</p>
+<ol>
+  <li>Bấm <strong>New Application</strong> và đặt tên.</li>
+  <li>Mở tab <strong>Bot</strong>, bấm <strong>Reset Token</strong> rồi copy token. Chỉ hiện một lần.</li>
+  <li>Cuộn xuống <strong>Privileged Gateway Intents</strong>, bật <strong>Message Content Intent</strong>, rồi bấm lưu.</li>
+  <li>Mở <strong>OAuth2 → URL Generator</strong>, chọn <code>bot</code> và <code>applications.commands</code>, cấp quyền <em>View Channels</em>, <em>Send Messages</em>, <em>Read Message History</em>, rồi mở link ở cuối trang để mời bot vào server.</li>
+</ol>
+</section>
+
+<section class="step">
+<h2 id="gemini">3. Lấy key Gemini</h2>
+<p>Vào <a href="https://aistudio.google.com/apikey">Google AI Studio</a>, bấm <strong>Create API key</strong> và copy key. Gói miễn phí của Gemini có giới hạn số lượt gọi mỗi phút và mỗi ngày, bot nhỏ thường dùng không hết.</p>
+</section>
+
+<section class="step">
+<h2 id="unb">4. Nối UnbelievaBoat</h2>
+<p>Bước này cho bot đọc và chỉnh số dư tiền trong server. Bỏ qua nếu bạn chỉ cần chat.</p>
+<ol>
+  <li>Vào <a href="https://unbelievaboat.com/applications">unbelievaboat.com/applications</a>, bấm <strong>New application</strong> và chọn bot của bạn. Copy token ở đó.</li>
+  <li>Trong trang của ứng dụng có mục <strong>Authorization URL</strong>. Mở link đó bằng tài khoản có quyền Quản trị viên và chọn server của bạn. Nếu bỏ bước này, bot sẽ báo lỗi 403.</li>
+  <li>Bot chỉ chuyển được số tiền mà chính nó đang có. Hãy chuyển tiền cho bot trước (lệnh <code>/give-money</code> của UnbelievaBoat, chọn bot làm người nhận).</li>
+</ol>
+</section>
+
+<section class="step">
+<h2 id="code">5. Lấy mã nguồn</h2>
+<p>Bấm <strong>Fork</strong> ở góc trên bên phải trang repo trên GitHub để có bản sao riêng. Bạn <strong>không cần sửa file nào</strong>.</p>
+<p>Trong repo đã có sẵn: <code>Cargo.toml</code> và <code>src/main.rs</code> (mã nguồn), <code>Dockerfile</code> (dùng cho Render), <code>.env.example</code> (mẫu các biến cần điền). Bot cũng mở một web rất nhỏ trả lời “ok” để các dịch vụ hosting kiểm tra bot còn sống.</p>
+</section>
+
+<section class="step">
+<h2 id="bien">6. Các biến môi trường</h2>
+<p>Đây là các biến bạn sẽ nhập ở trang cài đặt của Railway hoặc Render. Không ghi chúng vào code hay GitHub.</p>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Biến</th><th>Giá trị</th><th>Bắt buộc</th></tr></thead>
+  <tbody>
+    <tr><td><code>DISCORD_TOKEN</code></td><td>Token bot ở bước 2</td><td>Có</td></tr>
+    <tr><td><code>GEMINI_API_KEY</code></td><td>Key ở bước 3</td><td>Có</td></tr>
+    <tr><td><code>UNB_TOKEN</code></td><td>Token UnbelievaBoat ở bước 4</td><td>Khi dùng tính năng tiền</td></tr>
+    <tr><td><code>OWNER_ID</code></td><td>ID Discord của bạn (dùng lệnh <code>/myid</code> để xem)</td><td>Để dùng <code>/bot-give</code></td></tr>
+    <tr><td><code>LOG_CHANNEL_ID</code></td><td>ID kênh ghi lại ai đã xin tiền</td><td>Không</td></tr>
+    <tr><td><code>GEMINI_MODEL</code></td><td>Tên model, mặc định <code>gemini-3.5-flash-lite</code></td><td>Không</td></tr>
+    <tr><td><code>RAILPACK_RUST_VERSION</code></td><td><code>1.88.0</code></td><td>Khi build bằng Railpack trên Railway</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Biến <code>RAILPACK_RUST_VERSION</code> ghim phiên bản Rust dùng để biên dịch bot. Nếu bỏ qua và trình build dùng bản Rust cũ hơn thư viện yêu cầu, bước build có thể báo lỗi yêu cầu rustc mới hơn.</p>
+<div class="codebox">
+<button class="copy" type="button" aria-label="Sao chép">Sao chép</button>
+<pre><code>RAILPACK_RUST_VERSION=1.88.0</code></pre>
+</div>
+</section>
+
+<section class="step">
+<h2 id="railway">7. Cách A: chạy trên Railway</h2>
+<p>Railway tự nhận ra dự án Rust nhờ file <code>Cargo.toml</code> và biên dịch bằng Railpack.</p>
+<ol>
+  <li>Vào <a href="https://railway.com">railway.com</a>, đăng nhập bằng GitHub, chọn <strong>New Project → Deploy from GitHub repo</strong> và chọn repo Fork của bạn.</li>
+  <li>Mở dịch vụ vừa tạo, tab <strong>Variables</strong>, thêm các biến ở bước 6 (gồm cả <code>RAILPACK_RUST_VERSION</code>).</li>
+  <li>Mở <strong>Settings</strong>, ở mục khu vực (Regions) chọn một khu vực ở <strong>Mỹ (US East)</strong>. Gemini có thể từ chối một số dải IP ở khu vực khác (xem phần sửa lỗi).</li>
+  <li>Đợi build xong (lần đầu có thể mất vài phút), mở <strong>View logs</strong>, thấy dòng <code>Bot online</code> là chạy.</li>
+</ol>
+<div class="warn" role="note">
+  <strong>Railway không miễn phí mãi.</strong> Gói dùng thử có hạn (khoảng 30 ngày hoặc một mức credit nhất định). Sau đó gói Free chỉ có credit rất nhỏ mỗi tháng, thường không đủ để chạy bot 24/7. Hãy xem mục Usage và Billing của bạn, hoặc dùng cách B bên dưới để chạy miễn phí.
+</div>
+<p>Nếu repo có file <code>Dockerfile</code>, Railway thường sẽ build bằng nó và bỏ qua cài đặt Railpack. Cả hai cách đều chạy được với repo này.</p>
+</section>
+
+<section class="step">
+<h2 id="render">8. Cách B: chạy miễn phí trên Render</h2>
+<p>Render có gói Free nhưng sẽ tắt dịch vụ sau 15 phút không có truy cập. Ta dùng UptimeRobot gọi vào mỗi 5 phút để giữ bot thức.</p>
+<ol>
+  <li>Vào <a href="https://render.com">render.com</a>, đăng nhập bằng GitHub, chọn <strong>New → Web Service</strong> và chọn repo Fork của bạn.</li>
+  <li><strong>Language:</strong> Docker (Render dùng file <code>Dockerfile</code> có sẵn trong repo).</li>
+  <li><strong>Region:</strong> chọn <strong>Ohio</strong> hoặc <strong>Virginia</strong>. Đừng chọn Singapore, vì Gemini có thể từ chối địa chỉ IP ở đó.</li>
+  <li><strong>Instance Type:</strong> chọn <strong>Free ($0 / month)</strong>. Cẩn thận, ô mặc định có thể là gói $7.</li>
+  <li>Mục <strong>Environment Variables</strong>, thêm các biến ở bước 6 (không cần <code>RAILPACK_RUST_VERSION</code>).</li>
+  <li>Bấm <strong>Deploy web service</strong>. Build Rust lần đầu khá lâu, có thể vài phút đến mười mấy phút. Mở tab <strong>Logs</strong>, thấy <code>Bot online</code> là xong.</li>
+  <li>Copy địa chỉ dạng <code>https://tên-dịch-vụ.onrender.com</code>, mở thử thấy chữ <strong>ok</strong> là đúng.</li>
+  <li>Trên <a href="https://uptimerobot.com">uptimerobot.com</a>: <strong>Add New Monitor</strong> → loại <strong>HTTP(s)</strong> → dán đúng địa chỉ trên, không thừa ký tự → chu kỳ <strong>5 minutes</strong> → <strong>Create monitor</strong>.</li>
+</ol>
+<p>Giới hạn của cách này: Render Free chỉ có khoảng 750 giờ mỗi tháng cho cả tài khoản, vừa đủ cho một dịch vụ chạy liên tục. Bot có thể thỉnh thoảng khởi động lại và offline vài chục giây, khi đó bộ đếm giới hạn xin tiền theo ngày bị đặt lại. UptimeRobot gói free dành cho mục đích cá nhân, không thương mại; hãy đọc điều khoản của Render và UptimeRobot.</p>
+</section>
+
+<section class="step">
+<h2 id="dung">9. Cách dùng</h2>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Việc cần làm</th><th>Cách làm</th></tr></thead>
+  <tbody>
+    <tr><td>Chat với bot</td><td>Nhắn riêng cho bot, hoặc trong server gõ <code>@</code> rồi chọn bot trong gợi ý.</td></tr>
+    <tr><td>Xin tiền của bot</td><td>Nhắn <code>@bot đưa t 5k</code>. Bot hiện nút <strong>Xác nhận</strong>, chỉ người xin bấm được và nút hết hạn sau 2 phút.</td></tr>
+    <tr><td>Chuyển tiền cho người khác</td><td><code>/give-money</code> chọn người nhận và số tiền.</td></tr>
+    <tr><td>Chủ bot lấy tiền của bot</td><td><code>/bot-give</code> (chỉ tài khoản có <code>OWNER_ID</code>).</td></tr>
+    <tr><td>Xem ID của bạn</td><td><code>/myid</code></td></tr>
+  </tbody>
+</table>
+</div>
+<p>Muốn đổi giới hạn xin tiền hoặc số tin nhắn bot đọc, sửa các hằng số ở đầu file <code>src/main.rs</code> (<code>MAX_PER_REQUEST</code>, <code>MAX_PER_DAY</code>, <code>COOLDOWN</code>). Mặc định gần như không giới hạn, nên hãy chỉnh theo luật server của bạn.</p>
+<h3>Chạy trên máy cá nhân</h3>
+<p>Cài Rust từ <a href="https://rustup.rs">rustup.rs</a>, tạo file <code>.env</code> theo <code>.env.example</code>, rồi:</p>
+<div class="codebox">
+<button class="copy" type="button" aria-label="Sao chép">Sao chép</button>
+<pre><code>cargo run --release</code></pre>
+</div>
+</section>
+
+<section class="step">
+<h2 id="loi">10. Sửa lỗi thường gặp</h2>
+<details>
+<summary>Build báo cần phiên bản Rust mới hơn (requires rustc)</summary>
+<p>Trên Railway, thêm biến <code>RAILPACK_RUST_VERSION=1.88.0</code> rồi deploy lại. Trên Render, <code>Dockerfile</code> dùng bản Rust mới nên thường không gặp lỗi này.</p>
+</details>
+<details>
+<summary>Gemini báo “User location is not supported for the API use”</summary>
+<p>Địa chỉ IP của máy chủ bị Google xếp vào vùng không được hỗ trợ, dù vị trí thật nằm trong danh sách. Tạo lại dịch vụ ở <strong>khu vực khác</strong> (Mỹ: Ohio, Virginia hoặc US East), rồi xóa dịch vụ cũ. Vùng đã tạo thường không đổi được.</p>
+</details>
+<details>
+<summary>Render báo “no open ports detected” hoặc “stopped before it could serve traffic”</summary>
+<p>Dịch vụ phải là loại <strong>Web Service</strong>. Bot Rust đã có web nhỏ nghe cổng từ biến <code>PORT</code>; hãy chắc bạn dùng bản mới nhất của repo.</p>
+</details>
+<details>
+<summary>Bot online nhưng không trả lời trong server</summary>
+<p>Bạn chưa mention đúng (phải chọn bot trong danh sách gợi ý), hoặc bot thiếu quyền View Channel, Send Messages, Read Message History ở kênh đó. Nếu bot đọc được tin nhưng nội dung trống, Message Content Intent chưa bật hoặc chưa lưu.</p>
+</details>
+<details>
+<summary>Lỗi 401 hoặc không đăng nhập được Discord</summary>
+<p>Token Discord sai, thiếu ký tự hoặc đã bị Reset. Copy lại token mới nhất và dán vào biến <code>DISCORD_TOKEN</code>.</p>
+</details>
+<details>
+<summary>Lỗi “API key not valid” của Gemini</summary>
+<p>Kiểm tra key đúng và còn hiệu lực. Key đã bị lộ công khai có thể bị Google vô hiệu hóa, hãy tạo key mới.</p>
+</details>
+<details>
+<summary>Lỗi 403 khi chuyển tiền</summary>
+<p>Ứng dụng UnbelievaBoat chưa được cấp quyền vào server. Mở Authorization URL ở bước 4 bằng tài khoản Quản trị viên.</p>
+</details>
+<details>
+<summary>Bot báo “Bot chỉ có 0 tiền mặt”</summary>
+<p>Bot chưa có tiền trong UnbelievaBoat. Chuyển tiền cho bot trước.</p>
+</details>
+<details>
+<summary>Bot trả lời hai hoặc ba lần</summary>
+<p>Có nhiều bản bot chạy cùng token (máy cá nhân, host cũ, hai dịch vụ). Tắt các bản thừa, hoặc Reset Token để ngắt mọi bản chạy lén rồi cập nhật token mới.</p>
+</details>
+<details>
+<summary>Bot offline sau một lúc không ai nhắn (Render)</summary>
+<p>UptimeRobot chưa gọi được. Kiểm tra monitor đang ở trạng thái Up, địa chỉ đúng và không thừa ký tự, chu kỳ 5 phút.</p>
+</details>
+<details>
+<summary>Build Rust quá lâu hoặc bị dừng</summary>
+<p>Lần build đầu biên dịch toàn bộ thư viện nên chậm, nhất là trên gói miễn phí. Hãy chờ, đừng bấm deploy lại giữa chừng. Nếu log báo lỗi biên dịch (có <code>error[E…]</code>), mở một Issue trên GitHub kèm khoảng 20 dòng cuối của log (che token nếu có).</p>
+</details>
+</section>
+
+<footer>
+  <p>Mã nguồn mở theo giấy phép MIT. Bot này không do Discord, Google, Railway, Render, UptimeRobot hay UnbelievaBoat phát hành. Bạn tự chịu trách nhiệm về token, key và luật trong server của mình.</p>
+</footer>
+</main>
+
+<script>
+document.querySelectorAll('.copy').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var code = btn.parentElement.querySelector('code').innerText;
+    var done = function () {
+      btn.textContent = 'Đã sao chép';
+      setTimeout(function () { btn.textContent = 'Sao chép'; }, 1800);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(done, function () { btn.textContent = 'Không sao chép được'; });
+    } else {
+      var t = document.createElement('textarea');
+      t.value = code; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = 'Không sao chép được'; }
+      document.body.removeChild(t);
+    }
+  });
+});
+</script>
+</body>
+</html>
