@@ -79,4 +79,5 @@ If you like this project, please share it by linking to this repository instead 
 
 [MIT](LICENSE)
 
-##See python version:
+## See python version:
+https://github.com/baophuoc215/botdiscord
